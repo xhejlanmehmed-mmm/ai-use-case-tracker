@@ -133,11 +133,14 @@ A `profiles` row is created automatically by a trigger on `auth.users` insert.
 Database-level enforcement (all in `supabase/migrations/`):
 1. RLS **enabled** on all three tables, with explicit policies. `anon` has no access to any table.
 2. Default Supabase table privileges are **revoked** and replaced by minimal grants.
-   Column-level grants make `role`, `id`, `user_id`, `created_at`, `updated_at` unwritable
-   from the API, and keep `status` / `manager_comment` out of INSERT entirely.
+   Column-level grants make `role`, `id`, `created_at`, `updated_at` unwritable from the
+   API, make `user_id` settable only at INSERT (and only to yourself), and keep
+   `status` / `manager_comment` out of INSERT entirely.
 3. Policies use `auth.uid()` and the `public.is_manager()` helper: `SECURITY DEFINER`,
    `search_path = ''`, no parameters, EXECUTE only for `authenticated`. It avoids
-   recursive policies on `profiles`.
+   recursive policies on `profiles`. The only other `SECURITY DEFINER` function is
+   `public.handle_new_user()` (signup trigger, EXECUTE revoked from all API roles);
+   the three trigger/guard functions are `SECURITY INVOKER`.
 4. `BEFORE UPDATE` trigger on `profiles` rejects any change to `role` by an API caller
    (backstop in case grants are ever widened).
 5. `BEFORE INSERT OR UPDATE` trigger on `use_cases`: every new row must have status

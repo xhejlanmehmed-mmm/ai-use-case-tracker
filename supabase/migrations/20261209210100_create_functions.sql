@@ -3,11 +3,14 @@
 --
 --   public.is_manager()             SECURITY DEFINER helper used by policies/triggers
 --   public.handle_new_user()        SECURITY DEFINER, creates the profile on signup
---   public.set_updated_at()         trigger function (invoker)
---   public.guard_profile_changes()  trigger function (invoker) - role protection
---   public.guard_use_case_changes() trigger function (invoker) - status/comment protection
+--   public.set_updated_at()         trigger function (SECURITY INVOKER)
+--   public.guard_profile_changes()  trigger function (SECURITY INVOKER) - role protection
+--   public.guard_use_case_changes() trigger function (SECURITY INVOKER) - status/comment protection
 --
--- Rules followed for EVERY function here:
+-- Only the first two are SECURITY DEFINER (they run with their owner's rights).
+-- The three trigger functions are deliberately SECURITY INVOKER.
+--
+-- Rules followed for ALL FIVE functions here:
 --   * `set search_path = ''` and every object is schema-qualified, so nobody can
 --     hijack the function by creating a look-alike object in another schema.
 --   * Supabase grants EXECUTE on new functions to anon/authenticated by default.

@@ -4,8 +4,15 @@
 -- HOW TO RUN (development project or local Supabase ONLY - never production):
 --   1. Apply the five migrations first.
 --   2. Run this whole file in ONE run (SQL editor, or `psql -f`).
---   3. Success  = no error, and the final result lists every PASS line.
+--   3. Success  = no error. Every check that fails raises an error, so a run
+--      that finishes without error means every check passed. With `psql -f`
+--      you also see each PASS line and the final results table. Some web SQL
+--      editors show only the LAST statement's output; the last statement here
+--      is ROLLBACK, so they show "no rows returned" - that is still success.
 --      Failure  = the run stops with an error starting with "FAIL [test name]".
+--   4. After a FAILED run the session may be stuck inside the aborted
+--      transaction. If the next run complains "current transaction is
+--      aborted", run `rollback;` on its own first, then fix and re-run.
 --
 -- It is safe to re-run: everything happens inside BEGIN ... ROLLBACK, so no
 -- test user, department or use case is ever saved.
@@ -184,11 +191,26 @@ select tests.expect_value(
      where n.nspname = 'public' and c.relname in ('departments','profiles','use_cases')
        and c.relrowsecurity$q$, '3', 'A1 RLS is enabled on all three tables');
 
+-- A2: this project has exactly two SECURITY DEFINER functions. Both must exist,
+-- be SECURITY DEFINER, and have search_path fixed to the empty string.
+-- (to_regprocedure() returns NULL for a missing function, which makes this fail.)
 select tests.expect_value(
-  $q$select count(*)::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prosecdef
-       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')$q$,
-  '0', 'A2 every SECURITY DEFINER function has a fixed search_path');
+  $q$select count(*)::text from pg_proc p
+     where p.oid in (to_regprocedure('public.is_manager()'), to_regprocedure('public.handle_new_user()'))
+       and p.prosecdef
+       and p.proconfig @> array['search_path=""']$q$,
+  '2', 'A2 is_manager() and handle_new_user() are SECURITY DEFINER with search_path fixed to empty');
+
+-- A2b: the three trigger functions must stay SECURITY INVOKER (the guards read
+-- current_user to tell API callers from the admin), with a fixed search_path.
+select tests.expect_value(
+  $q$select count(*)::text from pg_proc p
+     where p.oid in (to_regprocedure('public.guard_profile_changes()'),
+                     to_regprocedure('public.guard_use_case_changes()'),
+                     to_regprocedure('public.set_updated_at()'))
+       and not p.prosecdef
+       and p.proconfig @> array['search_path=""']$q$,
+  '3', 'A2b guard_profile_changes(), guard_use_case_changes() and set_updated_at() are SECURITY INVOKER with fixed search_path');
 
 select tests.expect_value($q$select has_function_privilege('anon', 'public.is_manager()', 'execute')::text$q$,
   'false', 'A3 anon cannot execute is_manager()');
@@ -508,6 +530,18 @@ select tests.expect_error('select public.handle_new_user()', 'K2 handle_new_user
 select tests.expect_error('select public.guard_use_case_changes()', 'K3 guard_use_case_changes() is not callable via the API', '42501');
 select tests.expect_error('select public.guard_profile_changes()', 'K4 guard_profile_changes() is not callable via the API', '42501');
 select tests.expect_error('select public.set_updated_at()', 'K5 set_updated_at() is not callable via the API', '42501');
+
+-- ===========================================================================
+-- L. Deleting a department (admin action) sets department_id to NULL on use
+--    cases and profiles. The guard trigger must not block that cascade.
+-- ===========================================================================
+select tests.act_as_owner();
+select tests.expect_ok($q$delete from public.departments where id = 'f0f0f0f0-f0f0-f0f0-f0f0-f0f0f0f0f0f0'$q$,
+  'L1 an admin can delete a department that is in use');
+select tests.expect_value($q$select coalesce(department_id::text, 'NULL') from public.use_cases where id = 'c1c1c1c1-c1c1-c1c1-c1c1-c1c1c1c1c1c1'$q$,
+  'NULL', 'L2 the use case survives with department_id = NULL');
+select tests.expect_value($q$select department_id::text from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$q$,
+  'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0', 'L3 unrelated profile departments are untouched');
 
 -- ===========================================================================
 -- Summary, then throw everything away
