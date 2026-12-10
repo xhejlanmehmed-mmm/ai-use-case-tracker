@@ -49,8 +49,10 @@ comment, and view analytics (e.g. total hours saved, by department / tool / stat
 | Hosting | Netlify (static hosting of the Vite build) |
 | Source control | GitHub (`xhejlanmehmed-mmm/ai-use-case-tracker`) |
 
-Libraries to be decided when needed (propose in the feature PR, keep minimal):
-React Router, a test runner (Vitest + React Testing Library), a chart library for analytics.
+Testing (dev dependencies only): Vitest, jsdom, React Testing Library (`@testing-library/react`,
+`user-event`). Tests live next to the code as `*.test.ts(x)`; `src/test/` holds the Supabase fake.
+The fake does not enforce RLS: permissions are tested by `supabase/tests/security_tests.sql`.
+Libraries still to be decided when needed (propose in the feature PR, keep minimal): React Router.
 
 ## 3. Planned folder structure
 
@@ -208,7 +210,8 @@ npm run build          # type-check + production build into dist/
 npm run preview        # serve the production build locally
 npm run lint           # oxlint (the linter shipped with the Vite template)
 npm run typecheck      # tsc -b (project references)
-# npm test             # NOT set up yet: a test runner (e.g. Vitest) is added in a later PR
+npm test               # Vitest + React Testing Library (jsdom), against an in-memory fake of Supabase
+npm run test:watch     # re-run tests on every change
 ```
 
 Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
@@ -216,7 +219,7 @@ Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
 Claude must not run SQL against any database without explicit approval.
 
 Before opening a PR, all of these must pass: `npm run lint`, `npm run typecheck`,
-`npm run build` (and `npm test` once a test runner exists).
+`npm run build`, `npm test`.
 
 ## 8. Git workflow and custom skills
 
