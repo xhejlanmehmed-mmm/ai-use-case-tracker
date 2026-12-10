@@ -19,10 +19,10 @@ export function UserMenu() {
     setSigningOut(true)
     setError(null)
     const message = await signOut()
-    if (message) {
-      setError(message)
-      setSigningOut(false)
-    }
+    // This component stays mounted while logged out (it just renders nothing), so the
+    // busy flag must always be reset, or the next login would show a spinning button.
+    setSigningOut(false)
+    if (message) setError(message)
     // On success the auth listener switches to the log in screen.
   }
 
