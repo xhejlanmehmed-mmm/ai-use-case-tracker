@@ -1,7 +1,15 @@
 # CLAUDE.md — AI Use-Case Tracker
 
 Guidance for Claude Code (and human contributors) working in this repository.
-**Status: project bootstrap. Nothing below is implemented yet; sections describe the plan.**
+**Status:** the database schema (`supabase/migrations/`) is implemented and applied. The
+frontend foundation exists (Vite + React + TypeScript + Tailwind shell, Supabase client,
+config-missing screen) and **email + password authentication is implemented** (sign up,
+log in, log out, department step, profile/role loading). **Employee use cases are
+implemented** (submit, list own, edit, delete; `src/features/use-cases/`). **Manager review is
+implemented** (`src/features/review/`: all submissions with submitter, filters, status + comment;
+shown only to managers via `src/routes/SignedInApp.tsx`). **Analytics is
+implemented** (`src/features/analytics/`: total hours saved, by department / tool / status, plain
+Tailwind bars, no chart library). Items marked "planned" describe future work.
 Update this file when a decision changes.
 
 ## 1. Project purpose and architecture
@@ -59,7 +67,8 @@ React Router, a test runner (Vitest + React Testing Library), a chart library fo
 │  └─ skills/
 │     └─ <skill-name>/SKILL.md   Custom project skills (see §8)
 ├─ supabase/
-│  └─ migrations/             Timestamped .sql files: schema, triggers, RLS policies
+│  ├─ migrations/             Timestamped .sql files: schema, triggers, RLS policies
+│  └─ tests/                  SQL security tests (run manually, never applied as migrations)
 └─ src/
    ├─ main.tsx                App entry point
    ├─ App.tsx                 Router and layout
@@ -82,17 +91,20 @@ inside JSX), and the client itself only in `lib/supabase.ts`.
 ## 4. Database tables and relationships
 
 Required table names: `departments`, `profiles`, `use_cases` (schema `public`).
-Columns below are the **planned** design; finalize them in the migration PR.
+The approved design (implemented in `supabase/migrations/`):
 
-- **departments**: `id` (PK), `name` (unique, not null), `created_at`.
-- **profiles**: one row per user. `id` (PK, FK → `auth.users.id`, on delete cascade),
-  `full_name`, `role` (`'employee' | 'manager'`, not null, default `'employee'`),
-  `department_id` (FK → `departments.id`, nullable), `created_at`.
-- **use_cases**: `id` (PK), `user_id` (FK → `profiles.id`, not null, defaults to
-  `auth.uid()`), `department_id` (FK → `departments.id`), `title`, `problem`,
-  `ai_tool`, `hours_saved_per_week` (numeric, CHECK ≥ 0), `status`
-  (`'submitted' | 'under_review' | 'approved' | 'rejected'`, default `'submitted'`),
-  `manager_comment` (nullable text), `created_at`, `updated_at`.
+- **departments**: `id` (uuid PK), `name` (text, not null, unique).
+- **profiles**: one row per user. `id` (uuid PK, FK → `auth.users.id`, on delete cascade),
+  `full_name` (text), `department_id` (uuid FK → `departments.id`, nullable,
+  on delete set null), `role` (text, `'employee' | 'manager'`, not null, default
+  `'employee'`), `created_at` (timestamptz).
+- **use_cases**: `id` (uuid PK), `user_id` (uuid FK → `profiles.id`, not null, on delete
+  cascade, defaults to `auth.uid()`), `title` (text, required), `problem` (text, required),
+  `ai_tool` (text, not null, one of `ChatGPT | Claude | Copilot | Gemini | Other`),
+  `department_id` (uuid FK → `departments.id`, **nullable**: the UI must handle NULL),
+  `hours_saved_per_week` (numeric, not null, default 0, CHECK ≥ 0, no upper bound),
+  `status` (text: `Idea | Testing | In use | Rejected`, default `Idea`),
+  `manager_comment` (text, nullable), `created_at`, `updated_at` (timestamptz).
 
 Relationships:
 ```
@@ -112,29 +124,47 @@ A `profiles` row is created automatically by a trigger on `auth.users` insert.
   ignores any role value sent from the client (including signup metadata).
 - Nobody can change their own role. Role changes are done only by an admin through
   the Supabase dashboard / a reviewed migration, never from the app.
+- The sign-up form sends **only** `full_name` as metadata; never a role. The app reads the
+  role from the `profiles` table only, never from `user_metadata`.
+- `anon` cannot read `departments`, so the department is chosen in a required step
+  **right after** the account exists (`DepartmentSetup`), which updates the user's own
+  `profiles.department_id`. The project requires email confirmation, so a new user
+  sees "Check your email" first and picks a department after their first login.
+- `VITE_SUPABASE_URL` is reduced to its origin (a pasted `.../rest/v1/` URL still works).
+- The auth code follows `.claude/skills/supabase-authentication/SKILL.md`.
 
 | Action | Employee | Manager |
 |---|---|---|
 | Read own use cases | yes | yes |
 | Read other users' use cases | **no** | yes (all) |
-| Insert use case | yes, only as self; status forced to `submitted` | yes |
-| Edit own title/problem/tool/hours | yes (only while permitted by policy) | n/a |
-| Change `status` / `manager_comment` | **no** | **yes** |
+| Insert use case | yes, only as self | yes, only as self |
+| New use case starts as | status `Idea`, comment NULL (enforced by the database) | same |
+| Edit / delete own use case | yes, at any status | yes (own rows) |
+| Change `status` / `manager_comment` | **no** | **yes**, on any row including their own |
+| Edit other fields of someone else's use case | no (cannot see it) | **no** (status and comment only) |
 | Change any `role` | **no** | **no** (not from the app) |
 | Read departments | yes | yes |
 | Manage departments | no | decide in migration PR |
 
 Database-level enforcement (all in `supabase/migrations/`):
-1. RLS **enabled** on all three tables; no table without policies.
-2. Policies use `auth.uid()` and a `SECURITY DEFINER` helper such as
-   `is_manager()` (with a fixed `search_path`) to avoid policy recursion on `profiles`.
-3. A `BEFORE UPDATE` trigger on `profiles` rejects any change to `role` by a
-   non-privileged caller.
-4. A `BEFORE INSERT/UPDATE` trigger on `use_cases` rejects employee writes to
-   `status` and `manager_comment`, and forces `status = 'submitted'` on insert
-   by employees. RLS alone cannot restrict individual columns, hence the trigger
-   (column-level `GRANT`s are an acceptable additional layer).
-5. Every policy and trigger needs a test (see §7) proving an employee is denied.
+1. RLS **enabled** on all three tables, with explicit policies. `anon` has no access to any table.
+2. Default Supabase table privileges are **revoked** and replaced by minimal grants.
+   Column-level grants make `role`, `id`, `created_at`, `updated_at` unwritable from the
+   API, make `user_id` settable only at INSERT (and only to yourself), and keep
+   `status` / `manager_comment` out of INSERT entirely.
+3. Policies use `auth.uid()` and the `public.is_manager()` helper: `SECURITY DEFINER`,
+   `search_path = ''`, no parameters, EXECUTE only for `authenticated`. It avoids
+   recursive policies on `profiles`. The only other `SECURITY DEFINER` function is
+   `public.handle_new_user()` (signup trigger, EXECUTE revoked from all API roles);
+   the three trigger/guard functions are `SECURITY INVOKER`.
+4. `BEFORE UPDATE` trigger on `profiles` rejects any change to `role` by an API caller
+   (backstop in case grants are ever widened).
+5. `BEFORE INSERT OR UPDATE` trigger on `use_cases`: every new row must have status
+   `Idea` and NULL `manager_comment` (managers too); only managers may change `status` /
+   `manager_comment`; a manager editing another user's row may change only those two columns.
+6. `BEFORE UPDATE` trigger sets `updated_at`.
+7. Every policy and trigger has a test in `supabase/tests/` (two employees + one manager).
+   Run it against a development database only, never against production data.
 
 ## 6. Security requirements and coding conventions
 
@@ -168,8 +198,7 @@ Database-level enforcement (all in `supabase/migrations/`):
 
 ## 7. Commands
 
-Prerequisite: Node.js LTS (20 or newer) and npm. (Scripts below are created during
-project scaffolding; until then they do not exist.)
+Prerequisite: Node.js 20.19 or newer and npm.
 
 ```bash
 npm install            # install dependencies
@@ -177,9 +206,9 @@ cp .env.example .env   # then fill in values from your Supabase project (never c
 npm run dev            # local dev server (Vite, default http://localhost:5173)
 npm run build          # type-check + production build into dist/
 npm run preview        # serve the production build locally
-npm run lint           # ESLint
-npm run typecheck      # tsc --noEmit
-npm test               # unit/component tests (Vitest)
+npm run lint           # oxlint (the linter shipped with the Vite template)
+npm run typecheck      # tsc -b (project references)
+# npm test             # NOT set up yet: a test runner (e.g. Vitest) is added in a later PR
 ```
 
 Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
@@ -187,7 +216,7 @@ Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
 Claude must not run SQL against any database without explicit approval.
 
 Before opening a PR, all of these must pass: `npm run lint`, `npm run typecheck`,
-`npm test`, `npm run build`.
+`npm run build` (and `npm test` once a test runner exists).
 
 ## 8. Git workflow and custom skills
 
@@ -207,6 +236,8 @@ Before opening a PR, all of these must pass: `npm run lint`, `npm run typecheck`
   `rls-migration-review` (checklist to review any new migration for RLS enabled,
   role-escalation protection, status/manager_comment protection, no secrets).
   Other candidates: `new-feature-branch`, `pr-checklist`.
+- Existing skill: `supabase-authentication` (sign-up/login/session/profile conventions and
+  a security checklist). Read it before changing anything under `src/features/auth/` or `src/context/`.
 
 ## 9. Netlify deployment requirements
 
