@@ -1,9 +1,9 @@
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { useAuth } from '../../context/useAuth'
+import { MyUseCases } from '../use-cases/MyUseCases'
 import { AuthPage } from './AuthPage'
 import { DepartmentSetup } from './DepartmentSetup'
 import { ProfileLoadError } from './ProfileLoadError'
-import { SignedInHome } from './SignedInHome'
 
 // Chooses what to show based on who is logged in. This only decides which screen to
 // display; what a user may actually read or change is enforced by the database.
@@ -21,5 +21,5 @@ export function AuthGate() {
   if (profile.departmentId === null) {
     return <DepartmentSetup userId={user.id} fullName={profile.fullName} />
   }
-  return <SignedInHome email={user.email} profile={profile} />
+  return <MyUseCases userId={user.id} profile={profile} />
 }
