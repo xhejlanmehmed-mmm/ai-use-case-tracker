@@ -4,9 +4,9 @@ Guidance for Claude Code (and human contributors) working in this repository.
 **Status:** the database schema (`supabase/migrations/`) is implemented and applied. The
 frontend foundation exists (Vite + React + TypeScript + Tailwind shell, Supabase client,
 config-missing screen) and **email + password authentication is implemented** (sign up,
-log in, log out, department step, profile/role loading). Use-case features (employee
-submissions, manager review, analytics) are **not built yet**; items marked "planned"
-describe future work.
+log in, log out, department step, profile/role loading). **Employee use cases are
+implemented** (submit, list own, edit, delete; `src/features/use-cases/`). Manager review and
+analytics are **not built yet**; items marked "planned" describe future work.
 Update this file when a decision changes.
 
 ## 1. Project purpose and architecture
