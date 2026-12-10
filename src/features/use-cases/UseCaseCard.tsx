@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { FormAlert } from '../../components/FormAlert'
-import type { UseCase, UseCaseStatus } from '../../types/use-case'
+import { StatusBadge } from '../../components/StatusBadge'
+import type { UseCase } from '../../types/use-case'
 import type { MutationResult } from './use-cases-api'
-
-const STATUS_CLASSES: Record<UseCaseStatus, string> = {
-  Idea: 'bg-slate-100 text-slate-800',
-  Testing: 'bg-amber-100 text-amber-900',
-  'In use': 'bg-green-100 text-green-900',
-  Rejected: 'bg-red-100 text-red-900',
-}
 
 type UseCaseCardProps = {
   useCase: UseCase
@@ -38,9 +32,7 @@ export function UseCaseCard({ useCase, onEdit, onDelete }: UseCaseCardProps) {
     <li className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 break-words text-lg font-semibold text-slate-900">{useCase.title}</h3>
-        <span className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${STATUS_CLASSES[useCase.status]}`}>
-          {useCase.status}
-        </span>
+        <StatusBadge status={useCase.status} />
       </div>
 
       <p className="mt-2 whitespace-pre-wrap break-words text-slate-700">{useCase.problem}</p>

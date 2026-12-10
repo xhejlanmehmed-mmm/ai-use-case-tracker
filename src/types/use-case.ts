@@ -1,7 +1,10 @@
 export const AI_TOOLS = ['ChatGPT', 'Claude', 'Copilot', 'Gemini', 'Other'] as const
 export type AiTool = (typeof AI_TOOLS)[number]
 
-export type UseCaseStatus = 'Idea' | 'Testing' | 'In use' | 'Rejected'
+export const USE_CASE_STATUSES = ['Idea', 'Testing', 'In use', 'Rejected'] as const
+export const MANAGER_COMMENT_MAX_LENGTH = 2000 // matches the use_cases.manager_comment CHECK
+
+export type UseCaseStatus = (typeof USE_CASE_STATUSES)[number]
 
 export type UseCase = {
   id: string
@@ -24,4 +27,10 @@ export type UseCaseInput = {
   aiTool: AiTool
   departmentId: string
   hoursSavedPerWeek: number
+}
+
+// A use case as a manager sees it: with the person who submitted it.
+export type ReviewUseCase = UseCase & {
+  userId: string
+  submitterName: string | null
 }

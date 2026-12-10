@@ -1,6 +1,6 @@
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { useAuth } from '../../context/useAuth'
-import { MyUseCases } from '../use-cases/MyUseCases'
+import { SignedInApp } from '../../routes/SignedInApp'
 import { AuthPage } from './AuthPage'
 import { DepartmentSetup } from './DepartmentSetup'
 import { ProfileLoadError } from './ProfileLoadError'
@@ -21,5 +21,5 @@ export function AuthGate() {
   if (profile.departmentId === null) {
     return <DepartmentSetup userId={user.id} fullName={profile.fullName} />
   }
-  return <MyUseCases userId={user.id} profile={profile} />
+  return <SignedInApp userId={user.id} profile={profile} />
 }

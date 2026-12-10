@@ -5,8 +5,10 @@ Guidance for Claude Code (and human contributors) working in this repository.
 frontend foundation exists (Vite + React + TypeScript + Tailwind shell, Supabase client,
 config-missing screen) and **email + password authentication is implemented** (sign up,
 log in, log out, department step, profile/role loading). **Employee use cases are
-implemented** (submit, list own, edit, delete; `src/features/use-cases/`). Manager review and
-analytics are **not built yet**; items marked "planned" describe future work.
+implemented** (submit, list own, edit, delete; `src/features/use-cases/`). **Manager review is
+implemented** (`src/features/review/`: all submissions with submitter, filters, status + comment;
+shown only to managers via `src/routes/SignedInApp.tsx`). Analytics is **not built yet**; items
+marked "planned" describe future work.
 Update this file when a decision changes.
 
 ## 1. Project purpose and architecture
