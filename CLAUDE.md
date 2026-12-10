@@ -3,8 +3,10 @@
 Guidance for Claude Code (and human contributors) working in this repository.
 **Status:** the database schema (`supabase/migrations/`) is implemented and applied. The
 frontend foundation exists (Vite + React + TypeScript + Tailwind shell, Supabase client,
-config-missing screen, login *placeholder*). Authentication and all app features are
-**not built yet**; sections and files marked "planned" describe future work.
+config-missing screen) and **email + password authentication is implemented** (sign up,
+log in, log out, department step, profile/role loading). Use-case features (employee
+submissions, manager review, analytics) are **not built yet**; items marked "planned"
+describe future work.
 Update this file when a decision changes.
 
 ## 1. Project purpose and architecture
@@ -119,6 +121,14 @@ A `profiles` row is created automatically by a trigger on `auth.users` insert.
   ignores any role value sent from the client (including signup metadata).
 - Nobody can change their own role. Role changes are done only by an admin through
   the Supabase dashboard / a reviewed migration, never from the app.
+- The sign-up form sends **only** `full_name` as metadata; never a role. The app reads the
+  role from the `profiles` table only, never from `user_metadata`.
+- `anon` cannot read `departments`, so the department is chosen in a required step
+  **right after** the account exists (`DepartmentSetup`), which updates the user's own
+  `profiles.department_id`. The project requires email confirmation, so a new user
+  sees "Check your email" first and picks a department after their first login.
+- `VITE_SUPABASE_URL` is reduced to its origin (a pasted `.../rest/v1/` URL still works).
+- The auth code follows `.claude/skills/supabase-authentication/SKILL.md`.
 
 | Action | Employee | Manager |
 |---|---|---|
@@ -223,6 +233,8 @@ Before opening a PR, all of these must pass: `npm run lint`, `npm run typecheck`
   `rls-migration-review` (checklist to review any new migration for RLS enabled,
   role-escalation protection, status/manager_comment protection, no secrets).
   Other candidates: `new-feature-branch`, `pr-checklist`.
+- Existing skill: `supabase-authentication` (sign-up/login/session/profile conventions and
+  a security checklist). Read it before changing anything under `src/features/auth/` or `src/context/`.
 
 ## 9. Netlify deployment requirements
 

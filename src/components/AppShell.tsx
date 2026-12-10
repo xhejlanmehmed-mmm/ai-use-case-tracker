@@ -3,9 +3,11 @@ import { LogoMark } from './LogoMark'
 
 type AppShellProps = {
   children: ReactNode
+  // Optional content for the right side of the header (e.g. the user menu).
+  actions?: ReactNode
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, actions }: AppShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <a
@@ -21,9 +23,10 @@ export function AppShell({ children }: AppShellProps) {
             <LogoMark />
             <span className="text-base font-semibold tracking-tight">AI Use-Case Tracker</span>
           </div>
-          <p className="hidden text-sm text-slate-600 sm:block">
-            Share what AI saves your team
-          </p>
+          <div className="flex items-center gap-4">
+            <p className="hidden text-sm text-slate-600 lg:block">Share what AI saves your team</p>
+            {actions}
+          </div>
         </div>
       </header>
 

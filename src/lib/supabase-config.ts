@@ -10,12 +10,13 @@ export type SupabaseConfig =
 
 type Env = Readonly<Record<string, string | undefined>>
 
-function isHttpUrl(value: string): boolean {
+// Returns the parsed URL if it is a valid http(s) URL, otherwise null.
+function parseHttpUrl(value: string): URL | null {
   try {
-    const { protocol } = new URL(value)
-    return protocol === 'https:' || protocol === 'http:'
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -46,9 +47,13 @@ export function readSupabaseConfig(env: Env): SupabaseConfig {
   const anonKey = env[SUPABASE_ANON_KEY_VAR]?.trim() ?? ''
   const problems: string[] = []
 
+  // The Supabase project URL is only scheme + host. People often paste a longer API
+  // address (e.g. ".../rest/v1/"), which would make every request fail, so we keep
+  // just the origin.
+  const parsedUrl = url ? parseHttpUrl(url) : null
   if (!url) {
     problems.push(`${SUPABASE_URL_VAR} is missing.`)
-  } else if (!isHttpUrl(url)) {
+  } else if (!parsedUrl) {
     problems.push(`${SUPABASE_URL_VAR} is not a valid http(s) URL.`)
   }
 
@@ -61,5 +66,6 @@ export function readSupabaseConfig(env: Env): SupabaseConfig {
     )
   }
 
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, url, anonKey }
+  if (problems.length > 0 || !parsedUrl) return { ok: false, problems }
+  return { ok: true, url: parsedUrl.origin, anonKey }
 }
