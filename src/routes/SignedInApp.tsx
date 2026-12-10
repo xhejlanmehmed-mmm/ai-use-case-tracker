@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Profile } from '../types/profile'
+import { AnalyticsPage } from '../features/analytics/AnalyticsPage'
 import { ReviewPage } from '../features/review/ReviewPage'
 import { MyUseCases } from '../features/use-cases/MyUseCases'
 
@@ -8,10 +9,11 @@ type SignedInAppProps = {
   profile: Profile
 }
 
-type View = 'review' | 'mine'
+type View = 'review' | 'analytics' | 'mine'
 
 const TABS: { view: View; label: string }[] = [
   { view: 'review', label: 'Review' },
+  { view: 'analytics', label: 'Analytics' },
   { view: 'mine', label: 'My use cases' },
 ]
 
@@ -41,11 +43,9 @@ export function SignedInApp({ userId, profile }: SignedInAppProps) {
           </button>
         ))}
       </nav>
-      {view === 'review' ? (
-        <ReviewPage userId={userId} />
-      ) : (
-        <MyUseCases userId={userId} profile={profile} />
-      )}
+      {view === 'review' && <ReviewPage userId={userId} />}
+      {view === 'analytics' && <AnalyticsPage />}
+      {view === 'mine' && <MyUseCases userId={userId} profile={profile} />}
     </div>
   )
 }
