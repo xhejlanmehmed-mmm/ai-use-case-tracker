@@ -47,9 +47,12 @@ export async function signUp({ fullName, email, password }: SignUpInput): Promis
 }
 
 // Returns an error message, or null on success.
+// scope 'local' removes this device's session BEFORE the network request, so logging out
+// never hangs on a slow or blocked request (the default 'global' scope waits for the server
+// first). The server still revokes this device's refresh token.
 export async function signOut(): Promise<string | null> {
   try {
-    const { error } = await requireSupabase().auth.signOut()
+    const { error } = await requireSupabase().auth.signOut({ scope: 'local' })
     return error ? describeAuthError(error) : null
   } catch {
     return UNEXPECTED_ERROR_MESSAGE
