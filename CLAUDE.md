@@ -1,7 +1,10 @@
 # CLAUDE.md — AI Use-Case Tracker
 
 Guidance for Claude Code (and human contributors) working in this repository.
-**Status: project bootstrap. Nothing below is implemented yet; sections describe the plan.**
+**Status:** the database schema (`supabase/migrations/`) is implemented and applied. The
+frontend foundation exists (Vite + React + TypeScript + Tailwind shell, Supabase client,
+config-missing screen, login *placeholder*). Authentication and all app features are
+**not built yet**; sections and files marked "planned" describe future work.
 Update this file when a decision changes.
 
 ## 1. Project purpose and architecture
@@ -182,8 +185,7 @@ Database-level enforcement (all in `supabase/migrations/`):
 
 ## 7. Commands
 
-Prerequisite: Node.js LTS (20 or newer) and npm. (Scripts below are created during
-project scaffolding; until then they do not exist.)
+Prerequisite: Node.js 20.19 or newer and npm.
 
 ```bash
 npm install            # install dependencies
@@ -191,9 +193,9 @@ cp .env.example .env   # then fill in values from your Supabase project (never c
 npm run dev            # local dev server (Vite, default http://localhost:5173)
 npm run build          # type-check + production build into dist/
 npm run preview        # serve the production build locally
-npm run lint           # ESLint
-npm run typecheck      # tsc --noEmit
-npm test               # unit/component tests (Vitest)
+npm run lint           # oxlint (the linter shipped with the Vite template)
+npm run typecheck      # tsc -b (project references)
+# npm test             # NOT set up yet: a test runner (e.g. Vitest) is added in a later PR
 ```
 
 Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
@@ -201,7 +203,7 @@ Database changes: write SQL in `supabase/migrations/`; apply via Supabase CLI
 Claude must not run SQL against any database without explicit approval.
 
 Before opening a PR, all of these must pass: `npm run lint`, `npm run typecheck`,
-`npm test`, `npm run build`.
+`npm run build` (and `npm test` once a test runner exists).
 
 ## 8. Git workflow and custom skills
 
