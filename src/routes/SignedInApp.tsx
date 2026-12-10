@@ -33,9 +33,9 @@ export function SignedInApp({ userId, profile }: SignedInAppProps) {
             type="button"
             onClick={() => setView(tab.view)}
             aria-current={view === tab.view ? 'page' : undefined}
-            className={`-mb-px border-b-2 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+            className={`-mb-px border-b-2 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-fuchsia-600 ${
               view === tab.view
-                ? 'border-indigo-600 text-indigo-700'
+                ? 'border-fuchsia-600 text-fuchsia-700'
                 : 'border-transparent text-slate-700 hover:text-slate-900'
             }`}
           >

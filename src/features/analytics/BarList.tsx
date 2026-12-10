@@ -27,7 +27,7 @@ export function BarList({ title, groups }: BarListProps) {
             </div>
             <div className="mt-1 h-2.5 rounded-r bg-slate-100" aria-hidden="true">
               <div
-                className="h-full rounded-r bg-indigo-600"
+                className="h-full rounded-r bg-fuchsia-600"
                 style={{ width: max > 0 ? `${(group.hours / max) * 100}%` : '0%' }}
               />
             </div>

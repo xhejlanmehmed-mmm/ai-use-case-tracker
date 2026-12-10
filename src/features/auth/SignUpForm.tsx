@@ -124,7 +124,7 @@ export function SignUpForm({ onSwitchToLogin }: SignUpFormProps) {
           type="button"
           onClick={onSwitchToLogin}
           disabled={submitting}
-          className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900 disabled:cursor-not-allowed disabled:text-slate-500"
+          className="font-medium text-fuchsia-700 underline underline-offset-2 hover:text-fuchsia-900 disabled:cursor-not-allowed disabled:text-slate-500"
         >
           Log in
         </button>

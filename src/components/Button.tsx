@@ -9,9 +9,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-400 focus-visible:outline-indigo-600',
+    'bg-fuchsia-600 text-white hover:bg-fuchsia-700 disabled:bg-slate-400 focus-visible:outline-fuchsia-600',
   secondary:
-    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-500 focus-visible:outline-indigo-600',
+    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-500 focus-visible:outline-fuchsia-600',
 } as const
 
 export function Button({

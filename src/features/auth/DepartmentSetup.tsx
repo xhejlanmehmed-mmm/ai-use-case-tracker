@@ -85,7 +85,7 @@ export function DepartmentSetup({ userId, fullName }: DepartmentSetupProps) {
                 disabled={submitting}
                 aria-invalid={fieldError ? true : undefined}
                 aria-describedby={fieldError ? 'department-error' : undefined}
-                className={`mt-1 block w-full rounded-md border bg-white px-3 py-2 text-slate-900 focus:outline-2 focus:outline-offset-0 focus:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-100 ${
+                className={`mt-1 block w-full rounded-md border bg-white px-3 py-2 text-slate-900 focus:outline-2 focus:outline-offset-0 focus:outline-fuchsia-600 disabled:cursor-not-allowed disabled:bg-slate-100 ${
                   fieldError ? 'border-red-600' : 'border-slate-300'
                 }`}
               >

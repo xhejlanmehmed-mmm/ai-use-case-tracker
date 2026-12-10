@@ -53,7 +53,7 @@ export function UseCaseCard({ useCase, onEdit, onDelete }: UseCaseCardProps) {
       </dl>
 
       {useCase.managerComment && (
-        <div className="mt-3 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-950">
+        <div className="mt-3 rounded-md border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-sm text-fuchsia-950">
           <p className="font-medium">Manager comment</p>
           <p className="mt-1 whitespace-pre-wrap break-words">{useCase.managerComment}</p>
         </div>
